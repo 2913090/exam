@@ -34,92 +34,82 @@ namespace exam.Data
         }
 
 
-        async Task open()
-        {
-            try
-            {
-                connection = new SqlConnection(connectionString);
-                await connection.OpenAsync();
-                Console.WriteLine("Подключение открыто");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine(ex.Message);
-            }
-            finally
-            {
-                connection.Close();
-            }
-        }
-
-        async Task close()
-        {
-            try
-            {
-                connection.Close();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine(ex.Message);
-            }
-        }
 
 
-        async Task getProductsFromDB()
+        public async Task getObjectFromDB(string objectName)
         {
-            if (products != null)
+            if (objectName == "user" && users != null)
+            {
+                users.Clear();
+            }
+            else if (objectName == "product" && products != null)
             {
                 products.Clear();
             }
-            this.open();
+            else if(objectName == "order" && orders != null)
+            {
+                orders.Clear();
+            }
+
             using (SqlConnection sqlConnection = new SqlConnection(connectionString))
             {
                 sqlConnection.OpenAsync();
                 SqlCommand sqlCommand = sqlConnection.CreateCommand();
-                sqlCommand.CommandText = "SELECT * FROM Products";
+                if (objectName == "user")
+                {
+                    sqlCommand.CommandText = "SELECT * FROM Users";
+                }
+                else if (objectName == "product")
+                {
+                    sqlCommand.CommandText = "SELECT * FROM Products";
+                }
+                else if (objectName == "order")
+                {
+                    sqlCommand.CommandText = "SELECT * FROM Orders";
+                }
+                else
+                {
+                    MessageBox.Show("Ошибка");
+                    return;
+                }
                 sqlCommand.Connection = sqlConnection;
-                //sqlCommand.ExecuteNonQueryAsync(); //отправка запроса без чтения обратных данных
-                sqlCommand.ExecuteReaderAsync(); //отправка запроса с последующим чтением результата
                 using (SqlDataReader reader = await sqlCommand.ExecuteReaderAsync())
                 {
-                    if (reader.HasRows) //проверка наличия строчек
+                    if (reader.HasRows)
                     {
-                        while (await reader.ReadAsync()) //чтение результата построчно
+                        if (objectName == "user")
                         {
-                            products.Add(new Product(Guid.Parse(reader.GetString(1)), reader.GetString(2), reader.GetString(3), reader.GetString(4), reader.GetDouble(5)));
+                            while (await reader.ReadAsync())
+                            {
+                                users.Add(new User(Guid.Parse(reader.GetString(0)), reader.GetString(1), reader.GetString(2), (User.RoleType)Enum.Parse(typeof(User.RoleType), reader.GetString(3))));
+                            }
                         }
+                        else if (objectName == "product")
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                products.Add(new Product(Guid.Parse(reader.GetString(0)), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetDouble(4)));
+                            }
+                        }
+                        else if (objectName == "order")
+                        {
+
+                            while (await reader.ReadAsync())
+                            {
+                                List<Guid> productsIds = new List<Guid>();
+                                foreach (string productId in reader.GetString(2).Split(" "))
+                                {
+                                    productsIds.Add(Guid.Parse(productId));
+                                }
+                                orders.Add(new Order(Guid.Parse(reader.GetString(0)), Guid.Parse(reader.GetString(1)), productsIds));
+                            }
+                        }
+
                     }
                 }
             }
-            this.close();
         }
-
-
-        public async Task getUsersFromDB()
-        {
-            if(users != null)
-            {
-                users.Clear();
-            }
-            using (SqlConnection sqlConnection = new SqlConnection(connectionString))
-            {
-                await sqlConnection.OpenAsync();
-                SqlCommand sqlCommand = sqlConnection.CreateCommand();
-                sqlCommand.CommandText = $"SELECT * FROM Users";
-                sqlCommand.Connection = sqlConnection;
-                //sqlCommand.ExecuteNonQueryAsync(); //отправка запроса без чтения обратных данных
-                using (SqlDataReader reader = await sqlCommand.ExecuteReaderAsync())
-                {
-                    if (reader.HasRows) //проверка наличия строчек
-                    {
-                        while (await reader.ReadAsync()) //чтение результата построчно
-                        {
-                            users.Add(new User(Guid.Parse(reader.GetString(1)), reader.GetString(2), reader.GetString(3), (User.RoleType)Enum.Parse(typeof(User.RoleType), reader.GetString(4))));
-                        }
-                    }
-                }
-            }
-        }
+        
 
 
         public async Task addUser(User user)
@@ -136,7 +126,6 @@ namespace exam.Data
                     }
                 }
             }
-            this.open();
             using (SqlConnection sqlConnection = new SqlConnection(connectionString))
             {
                 sqlConnection.OpenAsync();
@@ -146,53 +135,20 @@ namespace exam.Data
                 sqlCommand.ExecuteNonQueryAsync(); //отправка запроса без чтения обратных данных
                 //sqlCommand.ExecuteReaderAsync(); //отправка запроса с последующим чтением результата
             }
-            this.close();
         }
 
 
         public async Task addProduct(Product product)
         {
-            this.open();
             using (SqlConnection sqlConnection = new SqlConnection(connectionString))
             {
                 sqlConnection.OpenAsync();
                 SqlCommand sqlCommand = sqlConnection.CreateCommand();
                 sqlCommand.CommandText = $"INSERT INTO Products (Name, Description, Category, Price) VALUES ('{product.GetName()}', '{product.GetDescription()}', '{product.GetCategory}', {product.GetPrice()})";
                 sqlCommand.Connection = sqlConnection;
-                sqlCommand.ExecuteNonQueryAsync(); //отправка запроса без чтения обратных данных
-                //sqlCommand.ExecuteReaderAsync(); //отправка запроса с последующим чтением результата
-            }
-            this.close();
-        }
-
-
-        public async Task getOrdersFromDB()
-        {
-            if (orders != null)
-            {
-                orders.Clear();
-            }
-            using (SqlConnection sqlConnection = new SqlConnection(connectionString))
-            {
-                await sqlConnection.OpenAsync();
-                SqlCommand sqlCommand = sqlConnection.CreateCommand();
-                sqlCommand.CommandText = $"SELECT * FROM Orders";
-                sqlCommand.Connection = sqlConnection;
-                //sqlCommand.ExecuteNonQueryAsync(); //отправка запроса без чтения обратных данных
-                using (SqlDataReader reader = await sqlCommand.ExecuteReaderAsync())
-                {
-                    if (reader.HasRows) //проверка наличия строчек
-                    {
-                        while (await reader.ReadAsync()) //чтение результата построчно
-                        {
-                            
-                        }
-                    }
-                }
+                sqlCommand.ExecuteNonQueryAsync();
             }
         }
-
-
 
 
         private async Task searchUser(Guid id)
@@ -210,7 +166,7 @@ namespace exam.Data
                     {
                         while (await reader.ReadAsync()) //чтение результата построчно
                         {
-                            user = new User(Guid.Parse(reader.GetString(1)), reader.GetString(2), reader.GetString(3), (User.RoleType)Enum.Parse(typeof(User.RoleType), reader.GetString(4)));
+                            user = new User(Guid.Parse(reader.GetString(0)), reader.GetString(2), reader.GetString(3), (User.RoleType)Enum.Parse(typeof(User.RoleType), reader.GetString(4)));
                         }
                     }
                 }

@@ -1,6 +1,7 @@
 ﻿using exam.Data;
 using exam.Models;
 using Microsoft.Data.SqlClient;
+using Microsoft.VisualBasic.ApplicationServices;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -10,6 +11,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement.StartPanel;
 
 namespace exam
 {
@@ -25,20 +27,7 @@ namespace exam
 
         private async void loginButton_Click(object sender, EventArgs e)
         {
-            String userName = userNameTextBox.Text;
-            String password = passwordTextBox.Text;
-            User.RoleType role = User.RoleType.user;
-            if (userName != "")
-            {
-                if (password != "")
-                {
-                    await dataContext.addUser(new User(Guid.NewGuid(), userName, password, role));
-                    tabControl.SelectedIndex = 1;
-                }
-                else MessageBox.Show("Поле \"Пароль\" не заполнено");
-            }
-            else MessageBox.Show("Поле \"Имя пользователя\" не заполнено");
-
+            goToPage(userNameTextBox.Text, passwordTextBox.Text, false);
         }
 
         private void WithoutAccountButton_Click(object sender, EventArgs e)
@@ -48,36 +37,7 @@ namespace exam
 
         private async void signInButton_Click(object sender, EventArgs e)
         {
-            String userName = userNameTextBox.Text;
-            String password = passwordTextBox.Text;
-            User.RoleType role = User.RoleType.user;
-            if (userName != "")
-            {
-                if (password != "")
-                {
-                    await dataContext.getUsersFromDB();
-                    List<User> users = dataContext.getUsers();
-                    bool flag = false;
-                    foreach (User user in users)
-                    {
-                        if (user.UserName == userName && user.Password == password)
-                        {
-                            if (user.Role.ToString() == "user" || user.Role.ToString() == "manager" || user.Role.ToString() == "admin")
-                            {
-                                userState = user.Role.ToString();
-                                tabControl.SelectedIndex = 1;
-                                flag = true;
-                            }
-                            else MessageBox.Show("Ошибка");
-                        }
-                        if (flag) break;
-                    }
-                    if (!flag) MessageBox.Show("Неверное имя пользователя или пароль");
-
-                }
-                else MessageBox.Show("Поле \"Пароль\" не заполнено");
-            }
-            else MessageBox.Show("Поле \"Имя пользователя\" не заполнено");
+            goToPage(userNameTextBox.Text, passwordTextBox.Text, true);
         }
 
         private void tabControl_SelectedIndexChanged(object sender, EventArgs e)
@@ -100,6 +60,69 @@ namespace exam
                         break;
                 }
             }
+        }
+
+
+
+
+
+        private async void goToPage(string userName, string password, bool isSignIn)
+        {
+            //try
+            //{
+                if (userName != "")
+                {
+                    if (password != "")
+                    {
+
+                        await dataContext.getObjectFromDB("user");
+                        List<Models.User> users = dataContext.getUsers();
+                        bool flag = false;
+                        if (isSignIn)
+                        {
+                            foreach (Models.User user in users)
+                            {
+                                if (user.UserName == userName && user.Password == password)
+                                {
+                                    if (user.Role.ToString() == "user" || user.Role.ToString() == "manager" || user.Role.ToString() == "admin")
+                                    {
+                                        userState = user.Role.ToString();
+                                        tabControl.SelectedIndex = 1;
+                                        flag = true;
+                                    }
+                                    else MessageBox.Show("Ошибка");
+                                }
+                                if (flag) break;
+                            }
+                            if (!flag) MessageBox.Show("Неверное имя пользователя или пароль");
+                        }
+                        else
+                        {
+                            foreach (Models.User user in users)
+                            {
+                                if (user.UserName == userName)
+                                {
+                                    MessageBox.Show($"Пользователь с именем '{userName}' уже существует");
+                                    flag = true;
+                                }
+                                if (flag) break;
+                            }
+                            if (!flag)
+                            {
+                                userState = "user";
+                                await dataContext.addUser(new Models.User(Guid.NewGuid(), userName, password, Models.User.RoleType.user));
+                                tabControl.SelectedIndex = 1;
+                            }
+                        }
+                    }
+                    else MessageBox.Show("Поле \"Пароль\" не заполнено");
+                }
+                else MessageBox.Show("Поле \"Имя пользователя\" не заполнено");
+            //}
+            //catch(Exception ex)
+            //{
+            //    MessageBox.Show("Ошибка");
+            //}
         }
     }
 }
