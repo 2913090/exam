@@ -11,7 +11,7 @@ namespace exam.Data
 {
     internal class DataContext
     {
-        string connectionString = "Data Source=(LocalDB)\\MSSQLLocalDB;AttachDbFilename=C:\\Users\\user\\source\\repos\\exam\\exam\\DataBases\\Database.mdf;Integrated Security=True";
+        string connectionString = "Data Source=(LocalDB)\\MSSQLLocalDB;AttachDbFilename=\"C:\\Users\\Взрослая академия\\Source\\Repos\\exam\\exam\\Databases\\Database.mdf\";Integrated Security=True";
         SqlConnection connection;
         List<User> users = new List<User>();
         List<Product> products = new List<Product>();
@@ -53,7 +53,7 @@ namespace exam.Data
 
             using (SqlConnection sqlConnection = new SqlConnection(connectionString))
             {
-                sqlConnection.OpenAsync();
+                await sqlConnection.OpenAsync();
                 SqlCommand sqlCommand = sqlConnection.CreateCommand();
                 if (objectName == "user")
                 {
@@ -101,7 +101,7 @@ namespace exam.Data
                                 {
                                     productsIds.Add(Guid.Parse(productId));
                                 }
-                                orders.Add(new Order(Guid.Parse(reader.GetString(0)), Guid.Parse(reader.GetString(1)), productsIds));
+                                orders.Add(new Order(Guid.Parse(reader.GetString(0)), Guid.Parse(reader.GetString(1)), productsIds, reader.GetDateTime(2)));
                             }
                         }
 
@@ -110,7 +110,6 @@ namespace exam.Data
             }
         }
         
-
 
         public async Task addUser(User user)
         {
@@ -130,10 +129,9 @@ namespace exam.Data
             {
                 sqlConnection.OpenAsync();
                 SqlCommand sqlCommand = sqlConnection.CreateCommand();
-                sqlCommand.CommandText = $"INSERT INTO Users (UserName, UserPassword, UserRole) VALUES ('{user.UserName}', '{user.Password}', '{user.Role.ToString()}')";
+                sqlCommand.CommandText = $"INSERT INTO Users (UserId, UserName, UserPassword, UserRole) VALUES ('{user.Id}', '{user.UserName}', '{user.Password}', '{user.Role.ToString()}')";
                 sqlCommand.Connection = sqlConnection;
-                sqlCommand.ExecuteNonQueryAsync(); //отправка запроса без чтения обратных данных
-                //sqlCommand.ExecuteReaderAsync(); //отправка запроса с последующим чтением результата
+                sqlCommand.ExecuteNonQueryAsync();
             }
         }
 
@@ -144,14 +142,14 @@ namespace exam.Data
             {
                 sqlConnection.OpenAsync();
                 SqlCommand sqlCommand = sqlConnection.CreateCommand();
-                sqlCommand.CommandText = $"INSERT INTO Products (Name, Description, Category, Price) VALUES ('{product.GetName()}', '{product.GetDescription()}', '{product.GetCategory}', {product.GetPrice()})";
+                sqlCommand.CommandText = $"INSERT INTO Products (ProductId, ProductName, ProductDescription, ProductCategory, ProductPrice) VALUES ('{product.GetId()}', '{product.GetName()}', '{product.GetDescription()}', '{product.GetCategory}', {product.GetPrice()})";
                 sqlCommand.Connection = sqlConnection;
                 sqlCommand.ExecuteNonQueryAsync();
             }
         }
 
 
-        private async Task searchUser(Guid id)
+        public async Task searchUser(Guid id)
         {
             using (SqlConnection sqlConnection = new SqlConnection(connectionString))
             {
@@ -173,7 +171,7 @@ namespace exam.Data
             }
         }
 
-        private async Task searchProduct(Guid id)
+        public async Task searchProduct(Guid id)
         {
             using (SqlConnection sqlConnection = new SqlConnection(connectionString))
             {
@@ -194,6 +192,7 @@ namespace exam.Data
                 }
             }
         }
+
         public User getUserById(Guid id)
         {
             searchUser(id);

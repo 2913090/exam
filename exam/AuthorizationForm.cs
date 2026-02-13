@@ -23,6 +23,9 @@ namespace exam
         public AuthorizationForm()
         {
             InitializeComponent();
+            //tabControl.Appearance = TabAppearance.FlatButtons;
+            //tabControl.ItemSize = new Size(0, 1);
+            //tabControl.SizeMode = TabSizeMode.Fixed;
         }
 
         private async void loginButton_Click(object sender, EventArgs e)
@@ -32,7 +35,7 @@ namespace exam
 
         private void WithoutAccountButton_Click(object sender, EventArgs e)
         {
-            tabControl.SelectedIndex = 1;
+            loginTabControl.SelectedIndex = 1;
         }
 
         private async void signInButton_Click(object sender, EventArgs e)
@@ -42,12 +45,14 @@ namespace exam
 
         private void tabControl_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if(tabControl.SelectedIndex == 1)
+            if (loginTabControl.SelectedIndex == 1)
             {
                 switch (userState)
                 {
                     case "guest":
-
+                        accountsTabControl.TabPages.Remove(adminPage);
+                        accountsTabControl.TabPages.Remove(adminPage);
+                        
                         break;
                     case "user":
 
@@ -56,9 +61,15 @@ namespace exam
 
                         break;
                     case "admin":
-
+                        accountsTabControl.SelectedIndex = 1;
                         break;
                 }
+            }
+            else if (loginTabControl.SelectedIndex == 0)
+            {
+                userNameTextBox.Text = "";
+                passwordTextBox.Text = "";
+
             }
         }
 
@@ -68,8 +79,8 @@ namespace exam
 
         private async void goToPage(string userName, string password, bool isSignIn)
         {
-            //try
-            //{
+            try
+            {
                 if (userName != "")
                 {
                     if (password != "")
@@ -87,7 +98,7 @@ namespace exam
                                     if (user.Role.ToString() == "user" || user.Role.ToString() == "manager" || user.Role.ToString() == "admin")
                                     {
                                         userState = user.Role.ToString();
-                                        tabControl.SelectedIndex = 1;
+                                        loginTabControl.SelectedIndex = 1;
                                         flag = true;
                                     }
                                     else MessageBox.Show("Ошибка");
@@ -111,18 +122,23 @@ namespace exam
                             {
                                 userState = "user";
                                 await dataContext.addUser(new Models.User(Guid.NewGuid(), userName, password, Models.User.RoleType.user));
-                                tabControl.SelectedIndex = 1;
+                                loginTabControl.SelectedIndex = 1;
                             }
                         }
                     }
                     else MessageBox.Show("Поле \"Пароль\" не заполнено");
                 }
                 else MessageBox.Show("Поле \"Имя пользователя\" не заполнено");
-            //}
-            //catch(Exception ex)
-            //{
-            //    MessageBox.Show("Ошибка");
-            //}
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Ошибка");
+            }
+        }
+
+        private void exitButton_Click(object sender, EventArgs e)
+        {
+            loginTabControl.SelectedIndex = 0;
         }
     }
 }

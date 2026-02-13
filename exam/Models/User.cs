@@ -16,6 +16,15 @@ namespace exam.Models
             Password = password;
             Role = role;
         }
+
+        public User(string userName, string password, RoleType role)
+        {
+            Id = Guid.NewGuid();
+            UserName = userName;
+            Password = password;
+            Role = role;
+        }
+
         public Guid Id { get; set; }
         public string UserName { get; set; }
         public string Password { get; set; }

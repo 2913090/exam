@@ -18,6 +18,15 @@ namespace exam.Models
             this.price = price;
         }
 
+        public Product(string name, string description, string category, double price)
+        {
+            this.id = Guid.NewGuid();
+            this.name = name;
+            this.description = description;
+            this.category = category;
+            this.price = price;
+        }
+
         private Guid id {  get; set; }
         private string name { get; set; }
         private string description { get; set; }
